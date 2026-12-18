@@ -38,18 +38,28 @@ export const RegistrationForm = () => {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+
+    // `required` only blocks empty fields, so spaces-only values are caught here.
+    const values: FormData = { ...formData };
+    for (const key of Object.keys(values) as (keyof FormData)[]) values[key] = values[key].trim();
+    const universityName = values.university === 'Other' ? values.otherUniversity : values.university;
+    const required = [values.fullName, values.email, values.mobile, values.linkedinUrl, values.productHuntUrl, values.tshirtSize, universityName];
+    if (required.some((value) => !value)) {
+      alert('Please fill in all required fields.');
+      return;
+    }
+
     setLoading(true);
-    
+
     try {
-      // Map formData to the expected payload for the Express API
       const payload = {
-        full_name: formData.fullName,
-        email: formData.email,
-        mobile_number: formData.mobile,
-        linkedin_url: formData.linkedinUrl,
-        producthunt_url: formData.productHuntUrl,
-        university_name: formData.university === 'Other' ? formData.otherUniversity : formData.university,
-        tshirt_size: formData.tshirtSize
+        full_name: values.fullName,
+        email: values.email,
+        mobile_number: values.mobile,
+        linkedin_url: values.linkedinUrl,
+        producthunt_url: values.productHuntUrl,
+        university_name: universityName,
+        tshirt_size: values.tshirtSize
       };
 
       const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
@@ -62,7 +72,8 @@ export const RegistrationForm = () => {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        // Cloudflare and gateway error pages are HTML, not JSON.
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || 'Failed to register');
       }
 
@@ -87,7 +98,7 @@ export const RegistrationForm = () => {
             <img src="/logo.png" alt="LaunchCrew Logo" className="h-10 w-10 sm:h-12 sm:w-12 object-contain" />
           </div>
           <h2 className="text-3xl font-bold bg-gradient-to-r from-[#7c5cff] to-[#19e6ff] bg-clip-text text-transparent mb-2">Registration Successful!</h2>
-          <p className="text-neutral-500">Welcome to LaunchCrew, {formData.fullName.split(' ')[0]}. We'll be in touch soon.</p>
+          <p className="text-neutral-500">Welcome to LaunchCrew, {formData.fullName.trim().split(/\s+/)[0]}. We'll be in touch soon.</p>
         </div>
       </div>
     );
@@ -171,7 +182,7 @@ export const RegistrationForm = () => {
                     value={formData.mobile}
                     onChange={handleInputChange}
                     className="block w-full pl-10 pr-3 py-2 border border-neutral-200 rounded-xl focus:ring-[#7c5cff] focus:border-[#7c5cff] sm:text-sm bg-white/50 transition-colors"
-                    placeholder="+1 (555) 000-0000"
+                    placeholder="+91 9999999999"
                   />
                 </div>
               </div>
